@@ -1,0 +1,632 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ClipForge AI — Studio</title>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root {
+  --purple: #5b21b6; --purple-l: #7c3aed;
+  --purple-bg: #f5f3ff; --purple-mid: #ede9fe;
+  --text: #0f0a1e; --text2: #4b4869; --text3: #9390a8;
+  --border: #e5e2f0; --bg: #f8f7fc; --white: #fff;
+  --green: #16a34a; --red: #dc2626;
+}
+*,*::before,*::after{margin:0;padding:0;box-sizing:border-box;}
+body{font-family:'Plus Jakarta Sans',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;-webkit-font-smoothing:antialiased;}
+
+nav{background:var(--white);border-bottom:1px solid var(--border);padding:0 24px;height:56px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:50;}
+.nav-brand{display:flex;align-items:center;gap:8px;font-weight:800;font-size:1rem;}
+.logo-box{width:28px;height:28px;background:linear-gradient(135deg,var(--purple-l),var(--purple));border-radius:7px;display:flex;align-items:center;justify-content:center;color:#fff;font-size:0.8rem;}
+.api-status{font-size:0.72rem;font-weight:600;padding:4px 10px;border-radius:100px;border:1px solid;}
+.api-ok{background:#f0fdf4;color:var(--green);border-color:#bbf7d0;}
+.api-err{background:#fef2f2;color:var(--red);border-color:#fecaca;}
+.api-checking{background:var(--purple-bg);color:var(--purple);border-color:var(--purple-mid);}
+
+.app-wrap{display:grid;grid-template-columns:220px 1fr;min-height:calc(100vh - 56px);}
+.sidebar{background:var(--white);border-right:1px solid var(--border);padding:16px 10px;}
+.sb-label{font-size:0.62rem;font-weight:700;letter-spacing:1.2px;text-transform:uppercase;color:var(--text3);padding:8px 10px;margin-top:8px;}
+.sb-item{display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:8px;font-size:0.84rem;font-weight:500;color:var(--text2);cursor:pointer;transition:all .15s;}
+.sb-item:hover{background:var(--purple-mid);color:var(--purple);}
+.sb-item.active{background:var(--purple-bg);color:var(--purple);font-weight:700;}
+
+.main{padding:28px 32px;overflow-y:auto;}
+
+/* SCREENS */
+#screen-input, #screen-processing, #screen-results { display: none; }
+#screen-input.active, #screen-processing.active, #screen-results.active { display: block; }
+
+.page-title{font-size:1.4rem;font-weight:800;letter-spacing:-.5px;margin-bottom:4px;}
+.page-sub{font-size:0.875rem;color:var(--text3);margin-bottom:24px;}
+
+.input-card{background:var(--white);border:1px solid var(--border);border-radius:16px;padding:28px;}
+
+.tab-row{display:flex;gap:4px;margin-bottom:20px;}
+.tab{padding:8px 16px;border-radius:8px;font-size:0.85rem;font-weight:600;cursor:pointer;border:1.5px solid transparent;transition:all .15s;font-family:inherit;background:none;}
+.tab.active{background:var(--purple-bg);border-color:var(--purple-mid);color:var(--purple);}
+.tab:not(.active){color:var(--text3);}
+
+label.field-label{display:block;font-size:0.72rem;font-weight:700;letter-spacing:.5px;text-transform:uppercase;color:var(--text3);margin-bottom:8px;}
+
+.url-row{display:flex;gap:10px;margin-bottom:6px;}
+.url-input{flex:1;padding:12px 16px;border:1.5px solid var(--border);border-radius:10px;font-family:inherit;font-size:0.9rem;color:var(--text);outline:none;transition:border-color .2s;background:var(--bg);}
+.url-input::placeholder{color:var(--text3);}
+.url-input:focus{border-color:var(--purple);background:#fff;}
+.url-input.err{border-color:var(--red);}
+.err-msg{font-size:0.75rem;color:var(--red);min-height:18px;}
+
+.upload-zone{border:2px dashed var(--border);border-radius:12px;padding:36px;text-align:center;cursor:pointer;transition:all .2s;}
+.upload-zone:hover{border-color:var(--purple);background:var(--purple-bg);}
+.upload-zone h3{font-size:0.95rem;font-weight:700;margin-bottom:4px;}
+.upload-zone p{font-size:0.8rem;color:var(--text3);}
+
+.settings-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px;margin:20px 0;}
+.chip-group{display:flex;flex-wrap:wrap;gap:6px;}
+.chip{padding:6px 13px;border-radius:100px;border:1.5px solid var(--border);font-size:0.78rem;font-weight:600;color:var(--text2);cursor:pointer;transition:all .15s;font-family:inherit;background:white;}
+.chip:hover{border-color:var(--purple);color:var(--purple);}
+.chip.active{background:var(--purple);border-color:var(--purple);color:#fff;}
+
+.gen-btn{width:100%;padding:14px;background:var(--purple);color:#fff;border:none;border-radius:10px;font-family:inherit;font-size:1rem;font-weight:700;cursor:pointer;transition:all .2s;display:flex;align-items:center;justify-content:center;gap:8px;margin-top:16px;}
+.gen-btn:hover:not(:disabled){background:var(--purple-l);transform:translateY(-1px);box-shadow:0 6px 20px rgba(91,33,182,.3);}
+.gen-btn:disabled{opacity:.5;cursor:not-allowed;}
+
+.examples-row{border-top:1px solid var(--border);padding-top:16px;margin-top:4px;}
+.ex-label{font-size:0.72rem;font-weight:700;letter-spacing:.5px;text-transform:uppercase;color:var(--text3);margin-bottom:10px;}
+.ex-chips{display:flex;gap:8px;flex-wrap:wrap;}
+.ex-chip{padding:6px 14px;border-radius:100px;border:1.5px solid var(--border);font-size:0.78rem;font-weight:600;color:var(--text3);cursor:pointer;transition:all .15s;font-family:inherit;background:white;}
+.ex-chip:hover{border-color:var(--purple);color:var(--purple);}
+
+/* PROCESSING */
+.proc-center{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:60vh;text-align:center;gap:0;}
+.spin-ring{width:100px;height:100px;position:relative;margin:0 auto 24px;}
+.ring{position:absolute;inset:0;border-radius:50%;border:3px solid transparent;animation:spin 1.5s linear infinite;}
+.ring:nth-child(1){border-top-color:var(--purple);border-right-color:var(--purple-mid);}
+.ring:nth-child(2){inset:14px;border-bottom-color:var(--purple-l);animation-direction:reverse;animation-duration:.9s;}
+.ring-inner{position:absolute;inset:26px;background:var(--purple-bg);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:1.6rem;}
+@keyframes spin{to{transform:rotate(360deg);}}
+
+.proc-title{font-size:1.2rem;font-weight:800;letter-spacing:-.5px;margin-bottom:6px;}
+.proc-url{font-size:0.78rem;color:var(--text3);margin-bottom:24px;max-width:440px;word-break:break-all;}
+
+.steps-list{display:flex;flex-direction:column;gap:8px;width:100%;max-width:380px;text-align:left;}
+.step-row{display:flex;align-items:center;gap:10px;padding:9px 14px;border-radius:10px;font-size:0.82rem;font-weight:600;transition:all .3s;}
+.step-row .s-ic{font-size:1rem;width:20px;flex-shrink:0;}
+.step-row .s-st{margin-left:auto;font-size:0.7rem;font-weight:700;}
+.step-row.wait{color:var(--text3);}
+.step-row.run{background:var(--purple-bg);color:var(--purple);}
+.step-row.done{color:var(--green);}
+
+.proc-bar-wrap{width:100%;max-width:380px;margin-top:18px;}
+.bar-meta{display:flex;justify-content:space-between;font-size:0.75rem;font-weight:600;color:var(--text3);margin-bottom:6px;}
+.bar-bg{background:var(--border);border-radius:6px;height:8px;overflow:hidden;}
+.bar-fill{height:100%;background:linear-gradient(90deg,var(--purple),var(--purple-l));border-radius:6px;transition:width .5s ease;}
+
+.cancel-btn{margin-top:14px;background:none;border:1.5px solid var(--border);color:var(--text3);padding:7px 18px;border-radius:8px;font-family:inherit;font-size:0.8rem;cursor:pointer;transition:all .2s;}
+.cancel-btn:hover{border-color:var(--red);color:var(--red);}
+
+/* ERROR STATE */
+.error-card{background:#fef2f2;border:1.5px solid #fecaca;border-radius:12px;padding:24px;text-align:center;max-width:480px;margin:0 auto;}
+.error-card h3{color:var(--red);font-size:1rem;margin-bottom:8px;}
+.error-card p{font-size:0.85rem;color:#7f1d1d;margin-bottom:16px;}
+
+/* RESULTS */
+.results-hd{display:flex;align-items:center;justify-content:space-between;margin-bottom:18px;flex-wrap:wrap;gap:12px;}
+.results-title{font-size:1.3rem;font-weight:800;letter-spacing:-.5px;}
+.results-src{font-size:0.78rem;color:var(--text3);margin-top:2px;}
+.res-btns{display:flex;gap:8px;}
+.btn-ghost{padding:8px 16px;border-radius:8px;border:1.5px solid var(--border);background:white;font-family:inherit;font-size:0.83rem;font-weight:600;cursor:pointer;color:var(--text2);transition:all .2s;}
+.btn-ghost:hover{border-color:var(--purple);color:var(--purple);}
+.btn-solid{padding:8px 16px;border-radius:8px;border:none;background:var(--purple);font-family:inherit;font-size:0.83rem;font-weight:700;cursor:pointer;color:#fff;transition:all .2s;}
+.btn-solid:hover{background:var(--purple-l);}
+
+.filter-row{display:flex;gap:8px;margin-bottom:18px;flex-wrap:wrap;}
+.fc{padding:5px 13px;border-radius:100px;border:1.5px solid var(--border);font-size:0.75rem;font-weight:600;color:var(--text3);cursor:pointer;transition:all .15s;font-family:inherit;background:white;}
+.fc:hover{border-color:var(--purple);color:var(--purple);}
+.fc.active{background:var(--purple);border-color:var(--purple);color:#fff;}
+
+.clips-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:14px;}
+.clip-card{background:white;border:1.5px solid var(--border);border-radius:14px;overflow:hidden;cursor:pointer;transition:all .25s;}
+.clip-card:hover{border-color:var(--purple-mid);box-shadow:0 8px 28px rgba(91,33,182,.1);transform:translateY(-3px);}
+.clip-card.sel{border-color:var(--purple);box-shadow:0 0 0 3px rgba(91,33,182,.12);}
+.clip-thumb{height:220px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;position:relative;font-size:2.2rem;}
+.vir-badge{position:absolute;top:8px;right:8px;font-size:0.62rem;font-weight:800;padding:3px 8px;border-radius:100px;backdrop-filter:blur(6px);}
+.vir-h{background:rgba(22,163,74,.15);color:#16a34a;border:1px solid rgba(22,163,74,.3);}
+.vir-m{background:rgba(234,179,8,.15);color:#ca8a04;border:1px solid rgba(234,179,8,.3);}
+.plat-tag{position:absolute;top:8px;left:8px;background:rgba(0,0,0,.55);color:#fff;font-size:0.6rem;font-weight:700;padding:3px 7px;border-radius:5px;}
+.clip-info{padding:10px 12px 4px;}
+.clip-title{font-size:0.78rem;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-bottom:3px;}
+.clip-dur{font-size:0.68rem;color:var(--text3);font-weight:600;}
+.clip-btns{display:flex;gap:4px;padding:8px 10px;}
+.cb{flex:1;padding:6px;border-radius:7px;font-family:inherit;font-size:0.7rem;font-weight:700;cursor:pointer;transition:all .15s;border:none;}
+.cb-dl{background:var(--purple-bg);color:var(--purple);}
+.cb-dl:hover{background:var(--purple);color:#fff;}
+.cb-pub{background:var(--bg);color:var(--text2);border:1px solid var(--border);}
+.cb-pub:hover{background:var(--purple-bg);color:var(--purple);}
+
+.new-btn{display:flex;align-items:center;gap:6px;padding:8px 14px;background:var(--purple-bg);border:1.5px dashed var(--purple-mid);color:var(--purple);border-radius:8px;font-size:0.82rem;font-weight:700;cursor:pointer;transition:all .2s;font-family:inherit;}
+.new-btn:hover{background:var(--purple-mid);}
+
+.toast{position:fixed;bottom:24px;right:24px;background:var(--text);color:#fff;padding:12px 20px;border-radius:10px;font-size:0.85rem;font-weight:600;opacity:0;transform:translateY(10px);transition:all .3s;z-index:999;pointer-events:none;}
+.toast.show{opacity:1;transform:translateY(0);}
+
+@media(max-width:700px){
+  .app-wrap{grid-template-columns:1fr;}
+  .sidebar{display:none;}
+  .main{padding:16px;}
+  .settings-grid{grid-template-columns:1fr 1fr;}
+  .clips-grid{grid-template-columns:repeat(2,1fr);}
+}
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="nav-brand">
+    <div class="logo-box">✂</div>
+    ClipForge AI
+  </div>
+  <div id="api-indicator" class="api-status api-checking">⟳ Checking API…</div>
+</nav>
+
+<div class="app-wrap">
+  <aside class="sidebar">
+    <div class="sb-label">Workspace</div>
+    <div class="sb-item active" onclick="showScreen('input')">➕ New Project</div>
+    <div class="sb-item" onclick="toast('Projects coming soon!')">📂 My Projects</div>
+    <div class="sb-item" onclick="toast('History coming soon!')">🕒 History</div>
+    <div class="sb-label">Tools</div>
+    <div class="sb-item" onclick="toast('Caption editor coming soon!')">💬 Captions</div>
+    <div class="sb-item" onclick="toast('Brand kit coming soon!')">🎨 Brand Kit</div>
+    <div class="sb-label">Account</div>
+    <div class="sb-item" onclick="toast('Settings coming soon!')">⚙️ Settings</div>
+  </aside>
+
+  <main class="main">
+
+    <!-- ── INPUT SCREEN ── -->
+    <div id="screen-input" class="active">
+      <div class="page-title">New Project</div>
+      <div class="page-sub">Paste a YouTube link to generate viral short clips with AI.</div>
+
+      <div class="input-card">
+        <div class="tab-row">
+          <button class="tab active" onclick="switchTab('url',this)">🔗 Paste Link</button>
+          <button class="tab" onclick="switchTab('upload',this)">📁 Upload File</button>
+        </div>
+
+        <!-- URL tab -->
+        <div id="tab-url">
+          <label class="field-label">YouTube / Podcast / Webinar URL</label>
+          <div class="url-row">
+            <input class="url-input" id="url-input" type="text"
+              placeholder="https://www.youtube.com/watch?v=..."
+              oninput="clearErr()">
+            <button class="gen-btn" id="gen-btn" onclick="startJob()"
+              style="width:auto;margin:0;padding:12px 22px;font-size:0.9rem;">
+              ⚡ Generate Clips
+            </button>
+          </div>
+          <div class="err-msg" id="err-msg"></div>
+        </div>
+
+        <!-- Upload tab -->
+        <div id="tab-upload" style="display:none;">
+          <div class="upload-zone" onclick="toast('File upload: upload endpoint at POST /api/upload — connect your server!')">
+            <div style="font-size:2rem;margin-bottom:8px;">☁️</div>
+            <h3>Drag & drop your video</h3>
+            <p>MP4, MOV, AVI — up to 10 GB</p>
+            <p style="margin-top:4px;color:var(--purple);font-weight:600;font-size:0.8rem;">Connect backend to enable uploads</p>
+          </div>
+        </div>
+
+        <!-- Settings -->
+        <div class="settings-grid">
+          <div>
+            <label class="field-label">Clip Duration</label>
+            <div class="chip-group" id="grp-dur">
+              <button class="chip" onclick="pick(this,'grp-dur')">15s</button>
+              <button class="chip active" onclick="pick(this,'grp-dur')">30s</button>
+              <button class="chip" onclick="pick(this,'grp-dur')">45s</button>
+              <button class="chip" onclick="pick(this,'grp-dur')">60s</button>
+            </div>
+          </div>
+          <div>
+            <label class="field-label">Platform</label>
+            <div class="chip-group" id="grp-plat">
+              <button class="chip active" onclick="pick(this,'grp-plat')">TikTok</button>
+              <button class="chip" onclick="pick(this,'grp-plat')">Reels</button>
+              <button class="chip" onclick="pick(this,'grp-plat')">Shorts</button>
+              <button class="chip" onclick="pick(this,'grp-plat')">LinkedIn</button>
+            </div>
+          </div>
+          <div>
+            <label class="field-label">Caption Style</label>
+            <div class="chip-group" id="grp-cap">
+              <button class="chip active" onclick="pick(this,'grp-cap')">TikTok Bold</button>
+              <button class="chip" onclick="pick(this,'grp-cap')">Kinetic</button>
+              <button class="chip" onclick="pick(this,'grp-cap')">Minimal</button>
+            </div>
+          </div>
+        </div>
+
+        <button class="gen-btn" id="gen-btn-2" onclick="startJob()">
+          ⚡ Generate Clips
+        </button>
+
+        <div class="examples-row" style="margin-top:20px;">
+          <div class="ex-label">Try an example</div>
+          <div class="ex-chips">
+            <button class="ex-chip" onclick="fill('https://www.youtube.com/watch?v=JGwWNGJdvx8')">🎙 Podcast Interview</button>
+            <button class="ex-chip" onclick="fill('https://www.youtube.com/watch?v=ZbZSe6N_BXs')">📖 TED Talk</button>
+            <button class="ex-chip" onclick="fill('https://www.youtube.com/watch?v=aircAruvnKk')">💻 Tech Tutorial</button>
+            <button class="ex-chip" onclick="fill('https://www.youtube.com/watch?v=dQw4w9WgXcQ')">🎤 Music Video</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── PROCESSING SCREEN ── -->
+    <div id="screen-processing">
+      <div class="proc-center">
+        <div class="spin-ring">
+          <div class="ring"></div>
+          <div class="ring"></div>
+          <div class="ring-inner">🧠</div>
+        </div>
+        <div class="proc-title">AI is analyzing your video…</div>
+        <div class="proc-url" id="proc-url"></div>
+
+        <div class="steps-list" id="steps-list"></div>
+
+        <div class="proc-bar-wrap">
+          <div class="bar-meta">
+            <span id="bar-label">Initializing…</span>
+            <span id="bar-pct" style="color:var(--purple);font-weight:700;">0%</span>
+          </div>
+          <div class="bar-bg"><div class="bar-fill" id="bar-fill" style="width:0%"></div></div>
+        </div>
+
+        <button class="cancel-btn" onclick="cancelJob()">Cancel</button>
+      </div>
+    </div>
+
+    <!-- ── RESULTS SCREEN ── -->
+    <div id="screen-results">
+      <div class="results-hd">
+        <div>
+          <div class="results-title" id="results-title">Clips ready!</div>
+          <div class="results-src" id="results-src"></div>
+        </div>
+        <div class="res-btns">
+          <button class="new-btn" onclick="showScreen('input')">➕ New Project</button>
+          <button class="btn-ghost" onclick="selectAll()">☑ Select All</button>
+          <button class="btn-solid" onclick="downloadAll()">⬇ Download All</button>
+        </div>
+      </div>
+      <div class="filter-row" id="filter-row"></div>
+      <div class="clips-grid" id="clips-grid"></div>
+    </div>
+
+  </main>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+// ─────────────────────────────────────────────────────────
+// CONFIG — change this to your backend URL
+// ─────────────────────────────────────────────────────────
+const API = "http://localhost:8000";   // your FastAPI server
+
+// ─────────────────────────────────────────────────────────
+// STATE
+// ─────────────────────────────────────────────────────────
+let currentJobId = null;
+let pollInterval = null;
+let allClips = [];
+
+const STEP_LABELS = [
+  { icon:"📥", label:"Downloading & extracting audio" },
+  { icon:"🎤", label:"Whisper transcribing speech" },
+  { icon:"🧬", label:"Analyzing transcript with NLP" },
+  { icon:"🔥", label:"Detecting highlight moments" },
+  { icon:"✂️", label:"Generating vertical clips" },
+  { icon:"💬", label:"Burning captions & branding" },
+];
+
+// ─────────────────────────────────────────────────────────
+// API HEALTH CHECK
+// ─────────────────────────────────────────────────────────
+async function checkApi() {
+  const el = document.getElementById('api-indicator');
+  try {
+    const r = await fetch(`${API}/api/health`, { signal: AbortSignal.timeout(3000) });
+    if (r.ok) {
+      el.textContent = '✓ Backend connected';
+      el.className = 'api-status api-ok';
+    } else { throw new Error(); }
+  } catch {
+    el.textContent = '✗ Backend offline — start server first';
+    el.className = 'api-status api-err';
+  }
+}
+checkApi();
+
+// ─────────────────────────────────────────────────────────
+// UI HELPERS
+// ─────────────────────────────────────────────────────────
+function showScreen(name) {
+  ['input','processing','results'].forEach(s => {
+    document.getElementById('screen-'+s).classList.toggle('active', s===name);
+  });
+}
+
+function toast(msg, ms=2800) {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), ms);
+}
+
+function switchTab(tab, btn) {
+  document.querySelectorAll('.tab').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  document.getElementById('tab-url').style.display    = tab==='url'    ? 'block' : 'none';
+  document.getElementById('tab-upload').style.display = tab==='upload' ? 'block' : 'none';
+}
+
+function pick(btn, grpId) {
+  document.getElementById(grpId).querySelectorAll('.chip')
+    .forEach(c=>c.classList.remove('active'));
+  btn.classList.add('active');
+}
+
+function getChip(grpId) {
+  const active = document.getElementById(grpId).querySelector('.chip.active');
+  return active ? active.textContent.trim() : '';
+}
+
+function fill(url) {
+  document.getElementById('url-input').value = url;
+  clearErr();
+}
+
+function clearErr() {
+  const inp = document.getElementById('url-input');
+  inp.classList.remove('err');
+  document.getElementById('err-msg').textContent = '';
+}
+
+function setStepState(index, state) {
+  const row = document.getElementById('proc-step-'+index);
+  if (!row) return;
+  row.className = 'step-row ' + state;
+  const st = row.querySelector('.s-st');
+  if (st) {
+    if (state==='run')  st.textContent = '⟳ Running';
+    if (state==='done') st.textContent = '✓ Done';
+    if (state==='wait') st.textContent = 'Waiting';
+  }
+}
+
+function buildStepsList() {
+  const list = document.getElementById('steps-list');
+  list.innerHTML = STEP_LABELS.map((s,i) => `
+    <div class="step-row wait" id="proc-step-${i}">
+      <span class="s-ic">${s.icon}</span>
+      ${s.label}
+      <span class="s-st">Waiting</span>
+    </div>`).join('');
+}
+
+// ─────────────────────────────────────────────────────────
+// JOB FLOW
+// ─────────────────────────────────────────────────────────
+async function startJob() {
+  const url = document.getElementById('url-input').value.trim();
+  if (!url) {
+    document.getElementById('url-input').classList.add('err');
+    document.getElementById('err-msg').textContent = '⚠ Please paste a URL first.';
+    return;
+  }
+  if (!url.startsWith('http')) {
+    document.getElementById('url-input').classList.add('err');
+    document.getElementById('err-msg').textContent = '⚠ URL must start with http:// or https://';
+    return;
+  }
+
+  const dur    = parseInt(getChip('grp-dur')) || 30;
+  const plat   = getChip('grp-plat').toLowerCase();
+  const capRaw = getChip('grp-cap').toLowerCase().replace('tiktok bold','bold');
+
+  // Show processing screen
+  showScreen('processing');
+  document.getElementById('proc-url').textContent = url.length>70 ? url.slice(0,67)+'…' : url;
+  buildStepsList();
+  document.getElementById('bar-fill').style.width = '0%';
+  document.getElementById('bar-pct').textContent  = '0%';
+  document.getElementById('bar-label').textContent = 'Submitting job…';
+
+  try {
+    const resp = await fetch(`${API}/api/process`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        url, duration: dur, platform: plat,
+        caption_style: capRaw, max_clips: 10,
+      }),
+    });
+
+    if (!resp.ok) throw new Error(`Server error ${resp.status}`);
+    const job = await resp.json();
+    currentJobId = job.job_id;
+    pollJob();
+
+  } catch (err) {
+    showScreen('input');
+    toast('❌ Could not reach backend. Is it running? (' + err.message + ')');
+  }
+}
+
+function pollJob() {
+  if (pollInterval) clearInterval(pollInterval);
+  pollInterval = setInterval(async () => {
+    if (!currentJobId) return;
+    try {
+      const r = await fetch(`${API}/api/job/${currentJobId}`);
+      const job = await r.json();
+      updateProcessingUI(job);
+
+      if (job.status === 'done') {
+        clearInterval(pollInterval);
+        allClips = job.clips;
+        showResultsScreen(job);
+      } else if (job.status === 'error') {
+        clearInterval(pollInterval);
+        showError(job.error);
+      } else if (job.status === 'cancelled') {
+        clearInterval(pollInterval);
+        showScreen('input');
+      }
+    } catch(e) {
+      console.error('Poll error:', e);
+    }
+  }, 1500); // poll every 1.5 seconds
+}
+
+function updateProcessingUI(job) {
+  const pct = job.progress || 0;
+  document.getElementById('bar-fill').style.width = pct + '%';
+  document.getElementById('bar-pct').textContent  = pct + '%';
+  document.getElementById('bar-label').textContent = job.current_step || '';
+
+  // Infer which steps are done / running based on progress
+  const stepBreaks = [15, 30, 50, 65, 90, 100];
+  stepBreaks.forEach((threshold, i) => {
+    const prevThreshold = i > 0 ? stepBreaks[i-1] : 0;
+    if (pct >= threshold) setStepState(i, 'done');
+    else if (pct >= prevThreshold) setStepState(i, 'run');
+    else setStepState(i, 'wait');
+  });
+}
+
+async function cancelJob() {
+  if (currentJobId) {
+    await fetch(`${API}/api/job/${currentJobId}`, { method: 'DELETE' }).catch(()=>{});
+  }
+  clearInterval(pollInterval);
+  currentJobId = null;
+  showScreen('input');
+  toast('Processing cancelled');
+}
+
+function showError(msg) {
+  const main = document.querySelector('.main');
+  showScreen('input');
+  toast('❌ Error: ' + (msg || 'Unknown error') + ' — check your server logs.', 5000);
+}
+
+// ─────────────────────────────────────────────────────────
+// RESULTS
+// ─────────────────────────────────────────────────────────
+function showResultsScreen(job) {
+  showScreen('results');
+  const n = allClips.length;
+  document.getElementById('results-title').textContent = `🎉 ${n} clip${n!==1?'s':''} ready to post!`;
+  document.getElementById('results-src').textContent = '📎 ' + document.getElementById('url-input').value.slice(0,70);
+
+  buildFilters();
+  renderClips(allClips);
+}
+
+function buildFilters() {
+  const platforms = [...new Set(allClips.map(c => c.platform))];
+  const row = document.getElementById('filter-row');
+  row.innerHTML = [
+    `<button class="fc active" onclick="applyFilter('all',this)">All (${allClips.length})</button>`,
+    `<button class="fc" onclick="applyFilter('high',this)">🔥 High Virality</button>`,
+    ...platforms.map(p => `<button class="fc" onclick="applyFilter('${p.toLowerCase()}',this)">${p}</button>`),
+  ].join('');
+}
+
+function applyFilter(val, btn) {
+  document.querySelectorAll('.fc').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  let filtered = allClips;
+  if (val==='high') filtered = allClips.filter(c => c.virality_score >= 85);
+  else if (val!=='all') filtered = allClips.filter(c => c.platform.toLowerCase()===val);
+  renderClips(filtered);
+}
+
+const BG_COLORS = [
+  'linear-gradient(160deg,#f3f0ff,#c4b5fd)',
+  'linear-gradient(160deg,#faf5ff,#a78bfa)',
+  'linear-gradient(160deg,#fffbeb,#fde68a)',
+  'linear-gradient(160deg,#f0fdf4,#86efac)',
+  'linear-gradient(160deg,#eff6ff,#93c5fd)',
+  'linear-gradient(160deg,#fff7ed,#fdba74)',
+  'linear-gradient(160deg,#fdf4ff,#e879f9)',
+  'linear-gradient(160deg,#fff1f2,#fda4af)',
+];
+
+const EMOJIS = ['🎤','🔥','💡','⚡','🚀','🎯','🌊','🎬','📚','🏆','🤯','😂'];
+
+function renderClips(clips) {
+  const grid = document.getElementById('clips-grid');
+  grid.innerHTML = clips.map((c, i) => {
+    const bg = BG_COLORS[i % BG_COLORS.length];
+    const em = EMOJIS[i % EMOJIS.length];
+    const virClass = c.virality_score >= 85 ? 'vir-h' : 'vir-m';
+    const virLabel = (c.virality_score >= 85 ? '🔥 ' : '⭐ ') + c.virality_score + '/100';
+    const durSec = Math.round(c.duration || 30);
+    const durFmt = durSec >= 60 ? `${Math.floor(durSec/60)}:${String(durSec%60).padStart(2,'0')}` : `0:${String(durSec).padStart(2,'0')}`;
+    const downloadUrl = API + c.url;
+
+    return `
+      <div class="clip-card" id="clip-card-${i}" onclick="toggleSelect(${i})">
+        <div class="clip-thumb" style="background:${bg}">
+          <span>${em}</span>
+          <span style="font-size:0.72rem;color:var(--purple);font-weight:700;">Clip #${c.id}</span>
+          <div class="vir-badge ${virClass}">${virLabel}</div>
+          <div class="plat-tag">${c.platform}</div>
+        </div>
+        <div class="clip-info">
+          <div class="clip-title" title="${c.title}">${c.title}</div>
+          <div class="clip-dur">⏱ ${durFmt} · ${c.platform}</div>
+        </div>
+        <div class="clip-btns">
+          <button class="cb cb-dl" onclick="event.stopPropagation();dlClip('${downloadUrl}','clip_${c.id}.mp4')">⬇ Download</button>
+          <button class="cb cb-pub" onclick="event.stopPropagation();toast('Choose platform to publish Clip #${c.id}')">📤 Publish</button>
+        </div>
+      </div>`;
+  }).join('');
+}
+
+function toggleSelect(i) {
+  document.getElementById('clip-card-'+i).classList.toggle('sel');
+}
+
+function selectAll() {
+  document.querySelectorAll('.clip-card').forEach(c=>c.classList.add('sel'));
+}
+
+function dlClip(url, filename) {
+  const a = document.createElement('a');
+  a.href = url; a.download = filename;
+  a.click();
+  toast('⬇ Downloading ' + filename);
+}
+
+function downloadAll() {
+  const clips = document.querySelectorAll('.clip-card');
+  if (!clips.length) return;
+  clips.forEach((card, i) => {
+    setTimeout(() => {
+      const btn = card.querySelector('.cb-dl');
+      if (btn) btn.click();
+    }, i * 800);
+  });
+  toast(`⬇ Downloading ${clips.length} clips…`);
+}
+</script>
+</body>
+</html>

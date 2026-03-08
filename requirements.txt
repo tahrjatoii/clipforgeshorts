@@ -1,0 +1,35 @@
+# ── ClipForge AI — Python Dependencies ────────────────────────────────────
+#
+# Install all at once:
+#   pip install -r requirements.txt
+#
+# System dependencies (install separately):
+#   FFmpeg:  https://ffmpeg.org/download.html  OR  brew install ffmpeg
+#   FFprobe: comes with FFmpeg
+# ──────────────────────────────────────────────────────────────────────────
+
+# Web framework
+fastapi==0.111.0
+uvicorn[standard]==0.30.1
+python-multipart==0.0.9      # for file uploads
+
+# AI / ML
+openai==1.30.1               # GPT-4 + Whisper API
+openai-whisper==20231117     # Local Whisper (no API cost)
+torch==2.3.0                 # Required by Whisper (CPU version)
+# For GPU: pip install torch==2.3.0+cu121 --index-url https://download.pytorch.org/whl/cu121
+
+# Video downloading
+yt-dlp==2024.5.27            # YouTube + 1000+ sites
+
+# Data
+pydantic==2.7.1
+python-dotenv==1.0.1         # Load OPENAI_API_KEY from .env
+
+# Optional: face detection for smart speaker tracking
+# opencv-python==4.9.0.80
+# mediapipe==0.10.14
+
+# Optional: Redis for production job queue
+# redis==5.0.4
+# celery==5.4.0
